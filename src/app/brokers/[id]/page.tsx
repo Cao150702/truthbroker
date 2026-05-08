@@ -14,7 +14,16 @@ export default function BrokerPage({ params }: BrokerPageProps) {
   if (!broker) notFound();
 
   const transactions = MOCK_TRANSACTIONS[params.id] ?? [];
-  const dashboard = MOCK_TRUST_DASHBOARDS[params.id];
+  const dashboard = MOCK_TRUST_DASHBOARDS[params.id] ?? {
+    overallScore: broker.trustScore,
+    totalTransactions: broker.totalTransactions,
+    successRate: Math.round(broker.successRate * 100),
+    complaintRate: Math.round(broker.complaintRate * 100),
+    avgRating: broker.avgRating,
+    ratingTrend: Array(12).fill(broker.avgRating) as number[],
+    categoryBreakdown: [],
+    recentFakeDetections: [],
+  };
   const allReviews = transactions
     .flatMap(tx => [tx.clientReview, tx.brokerReview])
     .filter((r): r is NonNullable<typeof r> => r !== null);
@@ -62,8 +71,7 @@ export default function BrokerPage({ params }: BrokerPageProps) {
             {/* Main content */}
             <div className="lg:col-span-2 space-y-6">
               {/* Rating Trend */}
-              {dashboard && (
-                <div className="bg-surface-100/50 rounded-2xl border border-gray-800/50 p-5">
+              <div className="bg-surface-100/50 rounded-2xl border border-gray-800/50 p-5">
                   <h3 className="text-sm font-medium text-white mb-4">Rating Trend (12 months)</h3>
                   <div className="flex items-end gap-1 h-20">
                     {dashboard.ratingTrend.map((rating, i) => (
@@ -82,7 +90,7 @@ export default function BrokerPage({ params }: BrokerPageProps) {
                     <span>Jan</span><span>Dec</span>
                   </div>
                 </div>
-              )}
+              </div>
 
               {/* Reviews */}
               <div>
@@ -108,7 +116,7 @@ export default function BrokerPage({ params }: BrokerPageProps) {
             {/* Sidebar */}
             <div className="space-y-6">
               {/* Fake Detections */}
-              {dashboard && dashboard.recentFakeDetections.length > 0 && (
+              {dashboard.recentFakeDetections.length > 0 && (
                 <div className="bg-surface-100/50 rounded-2xl border border-gray-800/50 p-5">
                   <h3 className="text-sm font-medium text-red-400 mb-3">Fake Review Detections</h3>
                   {dashboard.recentFakeDetections.map((fd, i) => (
@@ -118,7 +126,7 @@ export default function BrokerPage({ params }: BrokerPageProps) {
               )}
 
               {/* Category Breakdown */}
-              {dashboard && dashboard.categoryBreakdown.length > 0 && (
+              {dashboard.categoryBreakdown.length > 0 && (
                 <div className="bg-surface-100/50 rounded-2xl border border-gray-800/50 p-5">
                   <h3 className="text-sm font-medium text-white mb-3">Category Breakdown</h3>
                   <div className="space-y-3">

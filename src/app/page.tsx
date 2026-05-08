@@ -34,9 +34,9 @@ export default function HomePage() {
             <Link href="/transactions" className="px-6 py-3 bg-brand-600 hover:bg-brand-500 text-white rounded-xl font-medium transition-all hover:shadow-lg hover:shadow-brand-500/20">
               Browse Brokers
             </Link>
-            <button className="px-6 py-3 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-xl font-medium transition-all border border-gray-700">
-              How It Works
-            </button>
+            <Link href="/review" className="px-6 py-3 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-xl font-medium transition-all border border-gray-700">
+              Submit Review
+            </Link>
           </div>
         </div>
       </section>

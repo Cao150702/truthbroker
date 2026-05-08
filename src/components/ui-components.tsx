@@ -22,7 +22,8 @@ export function Navbar() {
           </Link>
           <div className="hidden md:flex items-center gap-6 text-sm text-gray-400">
             <Link href="/" className="hover:text-white transition-colors">Home</Link>
-            <Link href="/transactions" className="hover:text-white transition-colors">Transactions</Link>
+            <Link href="/transactions" className="hover:text-white transition-colors">Brokers</Link>
+            <Link href="/review" className="hover:text-white transition-colors">Submit Review</Link>
           </div>
         </div>
         <button
