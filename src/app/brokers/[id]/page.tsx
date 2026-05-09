@@ -90,7 +90,6 @@ export default function BrokerPage({ params }: BrokerPageProps) {
                     <span>Jan</span><span>Dec</span>
                   </div>
                 </div>
-              </div>
 
               {/* Reviews */}
               <div>

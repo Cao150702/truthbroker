@@ -106,7 +106,7 @@ export default function HomePage() {
           <div className="grid sm:grid-cols-3 gap-6">
             {[
               { step: '01', title: 'Create Transaction', desc: 'Both parties agree on terms. Transaction is recorded with a unique ID.' },
-              { step: '02', title: 'Mutual Review', desc: 'After completion, both broker and client submit reviews. AI analyzes for authenticity.' },
+              { step: '02', title: 'Mutual Review', desc: 'After completion, both sides submit within 14 days; reviews publish together or when the window expires.' },
               { step: '03', title: 'Immutable Record', desc: 'Reviews are hashed and stored on-chain. Reputation accumulates permanently.' },
             ].map(item => (
               <div key={item.step} className="bg-surface-100/50 rounded-2xl border border-gray-800/50 p-6">

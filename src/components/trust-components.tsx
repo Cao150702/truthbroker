@@ -73,6 +73,8 @@ interface ReviewCardProps {
 }
 
 export function ReviewCard({ review, showFakeAlert, fakeReason }: ReviewCardProps) {
+  const isSealed = review.visibility === 'sealed';
+
   return (
     <div className={cn(
       'rounded-xl border p-4',
@@ -93,16 +95,18 @@ export function ReviewCard({ review, showFakeAlert, fakeReason }: ReviewCardProp
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-yellow-400 text-sm">{ratingStars(review.score)}</span>
+          <span className="text-yellow-400 text-sm">{isSealed ? 'Sealed' : ratingStars(review.score)}</span>
           <span className={cn('text-xs font-mono', getTrustColor(review.credibility * 100))}>
             {Math.round(review.credibility * 100)}%
           </span>
         </div>
       </div>
 
-      <p className="text-sm text-gray-400 leading-relaxed mb-2">{review.content}</p>
+      <p className="text-sm text-gray-400 leading-relaxed mb-2">
+        {isSealed ? 'Review content will publish after both sides submit or the 14-day window expires.' : review.content}
+      </p>
 
-      {review.isFake && fakeReason && (
+      {!isSealed && review.isFake && fakeReason && (
         <div className="text-xs text-red-400/70 italic mt-1">Flagged: {fakeReason}</div>
       )}
 
@@ -142,7 +146,7 @@ export function TransactionCard({ tx }: TransactionCardProps) {
       </div>
       {tx.clientReview && (
         <div className="text-right">
-          <span className="text-yellow-400">{ratingStars(tx.clientReview.score)}</span>
+          <span className="text-yellow-400">{tx.clientReview.visibility === 'sealed' ? 'Sealed' : ratingStars(tx.clientReview.score)}</span>
           <div className={cn('text-xs font-mono mt-0.5', getTrustColor(tx.clientReview.credibility * 100))}>
             Cred: {Math.round(tx.clientReview.credibility * 100)}%
           </div>

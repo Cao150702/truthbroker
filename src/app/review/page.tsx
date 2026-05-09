@@ -4,11 +4,8 @@ import { useState } from 'react';
 import { Navbar } from '@/components/ui-components';
 import { MOCK_BROKERS, MOCK_TRANSACTIONS } from '@/lib/mock-data';
 import { TrustScoreCircle } from '@/components/trust-components';
-import { cn, getCategoryColor, ratingStars } from '@/lib/utils';
+import { cn, getCategoryColor } from '@/lib/utils';
 import { CATEGORY_LABELS } from '@/types';
-import type { BrokerCategory, AIReviewAnalysis } from '@/types';
-import { getOpenAI, SubmitReviewSchema } from '@/lib/openai';
-import { ANALYZE_BROKER_REVIEW_PROMPT } from '@/lib/prompts';
 import { analyzeReviewRules, calculateFakeProbability, mergeWithAI } from '@/lib/scoring';
 import Link from 'next/link';
 
@@ -26,10 +23,21 @@ export default function ReviewPage() {
   const [error, setError] = useState('');
 
   const selectedBroker = MOCK_BROKERS.find(b => b.id === brokerId);
+  const brokerTransactions = selectedBroker ? (MOCK_TRANSACTIONS[selectedBroker.id] ?? []) : [];
+  const selectedTransaction = brokerTransactions.find(tx =>
+    tx.status === 'completed' &&
+    tx.completedAt &&
+    (role === 'client' ? !tx.clientReview : !tx.brokerReview)
+  );
 
   const handleSubmit = async () => {
     if (!content.trim() || !score || !brokerId) {
       setError('Please fill in all required fields');
+      return;
+    }
+
+    if (!selectedTransaction) {
+      setError('No completed transaction is available for this review role');
       return;
     }
 
@@ -46,9 +54,9 @@ export default function ReviewPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          transactionId: `tx-demo-${Date.now()}`,
-          fromId: 'user-current',
-          toId: brokerId,
+          transactionId: selectedTransaction.id,
+          fromId: role === 'client' ? selectedTransaction.clientId : selectedTransaction.brokerId,
+          toId: role === 'client' ? selectedTransaction.brokerId : selectedTransaction.clientId,
           score,
           content,
         }),
@@ -191,6 +199,11 @@ export default function ReviewPage() {
                 <div>
                   <div className="text-sm font-medium text-white">{selectedBroker.name}</div>
                   <div className="text-xs text-gray-400">{selectedBroker.totalTransactions} deals · {Math.round(selectedBroker.successRate * 100)}% success</div>
+                  {selectedTransaction && (
+                    <div className="text-xs text-gray-500 font-mono mt-1">
+                      Transaction: {selectedTransaction.id}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

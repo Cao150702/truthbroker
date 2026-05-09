@@ -11,17 +11,18 @@ export async function POST(req: Request) {
     }
 
     const { brokerId, clientId, category, amount, currency } = parsed.data;
+    const transactionId = `tx-${Date.now()}`;
 
     let txHash = null;
     try {
-      const result = await submitTransactionOnChain(`tx-${Date.now()}`, brokerId, clientId, amount);
+      const result = await submitTransactionOnChain(transactionId, brokerId, clientId, amount);
       txHash = result.txHash;
-    } { /* fallback */ }
+    } catch { /* fallback */ }
 
     return NextResponse.json({
       success: true,
       transaction: {
-        id: `tx-${Date.now()}`,
+        id: transactionId,
         brokerId,
         clientId,
         category,
@@ -31,6 +32,8 @@ export async function POST(req: Request) {
         onchainHash: txHash,
         createdAt: new Date().toISOString(),
         completedAt: null,
+        reviewWindowEndsAt: null,
+        reviewsPublishedAt: null,
         clientReview: null,
         brokerReview: null,
       },

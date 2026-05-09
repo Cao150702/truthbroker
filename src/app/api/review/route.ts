@@ -3,6 +3,8 @@ import { SubmitReviewSchema, getOpenAI } from '@/lib/openai';
 import { ANALYZE_BROKER_REVIEW_PROMPT } from '@/lib/prompts';
 import { analyzeReviewRules, mergeWithAI, calculateFakeProbability } from '@/lib/scoring';
 import { submitReviewOnChain } from '@/lib/chain';
+import { calculateReviewWindowEndsAt } from '@/lib/review-window';
+import { MOCK_TRANSACTIONS } from '@/lib/mock-data';
 
 export async function POST(req: Request) {
   try {
@@ -12,7 +14,56 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten() }, { status: 400 });
     }
 
-    const { transactionId, fromId, toId, score, content } = parsed.data;
+    const {
+      transactionId,
+      fromId,
+      toId,
+      score,
+      content,
+    } = parsed.data;
+    const transaction = Object.values(MOCK_TRANSACTIONS)
+      .flat()
+      .find(tx => tx.id === transactionId);
+
+    if (!transaction) {
+      return NextResponse.json(
+        { error: 'Review must be bound to an existing transaction' },
+        { status: 404 }
+      );
+    }
+
+    if (transaction.status !== 'completed' || !transaction.completedAt) {
+      return NextResponse.json(
+        { error: 'Reviews can only be submitted after transaction completion' },
+        { status: 409 }
+      );
+    }
+
+    const participantIds = new Set([transaction.clientId, transaction.brokerId]);
+    if (!participantIds.has(fromId) || !participantIds.has(toId) || fromId === toId) {
+      return NextResponse.json(
+        { error: 'Reviewer and recipient must be the two participants in this transaction' },
+        { status: 403 }
+      );
+    }
+
+    if (fromId === transaction.clientId && transaction.clientReview) {
+      return NextResponse.json({ error: 'Client review already exists for this transaction' }, { status: 409 });
+    }
+
+    if (fromId === transaction.brokerId && transaction.brokerReview) {
+      return NextResponse.json({ error: 'Broker review already exists for this transaction' }, { status: 409 });
+    }
+
+    const submittedAt = new Date();
+    const reviewWindowEndsAt = calculateReviewWindowEndsAt(transaction.completedAt);
+
+    if (submittedAt.getTime() > new Date(reviewWindowEndsAt).getTime()) {
+      return NextResponse.json(
+        { error: 'The 14-day review window has closed for this transaction' },
+        { status: 409 }
+      );
+    }
 
     // Step 1: Rule-based analysis
     const rules = analyzeReviewRules(content, score);
@@ -60,7 +111,13 @@ export async function POST(req: Request) {
     try {
       const result = await submitReviewOnChain(transactionId, content, score);
       onchainHash = result.txHash;
-    } { /* fallback */ }
+    } catch { /* fallback */ }
+
+    const counterpartyReviewSubmitted = fromId === transaction.clientId
+      ? Boolean(transaction.brokerReview)
+      : Boolean(transaction.clientReview);
+    const visibility = counterpartyReviewSubmitted ? 'public' : 'sealed';
+    const publishedAt = visibility === 'public' ? submittedAt.toISOString() : null;
 
     return NextResponse.json({
       success: true,
@@ -76,8 +133,18 @@ export async function POST(req: Request) {
         credibility: merged.credibility,
         isFake: merged.isFake,
         fakeProbability: merged.fakeProbability,
+        visibility,
+        submittedAt: submittedAt.toISOString(),
+        publishedAt,
         onchainHash,
-        createdAt: new Date().toISOString(),
+        createdAt: submittedAt.toISOString(),
+      },
+      publication: {
+        rule: 'simultaneous-publication',
+        reviewWindowDays: 14,
+        reviewWindowEndsAt,
+        visibleToCounterpartyBeforePublication: false,
+        trigger: counterpartyReviewSubmitted ? 'both-submitted' : 'window-expiry-or-counterparty-submission',
       },
       analysis: {
         ...merged,

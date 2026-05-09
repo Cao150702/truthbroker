@@ -29,8 +29,12 @@ export interface Transaction {
   brokerReview: Review | null;
   createdAt: string;
   completedAt: string | null;
+  reviewWindowEndsAt: string | null;
+  reviewsPublishedAt: string | null;
   onchainHash: string | null;
 }
+
+export type ReviewVisibility = 'sealed' | 'public';
 
 export interface Review {
   id: string;
@@ -44,6 +48,9 @@ export interface Review {
   credibility: number; // 0-1
   isFake: boolean;
   fakeProbability: number;
+  visibility: ReviewVisibility;
+  submittedAt: string;
+  publishedAt: string | null;
   onchainHash: string | null;
   createdAt: string;
 }
